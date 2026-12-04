@@ -1,6 +1,6 @@
 cask "capcap-ai" do
-  version "1.7.23-ai.1"
-  sha256 "fafad400d3f46a79d4dad2ebeef008913268650fd9147049c0246a29ac3d69e3"
+  version "1.7.27-ai.1"
+  sha256 "49e5752724c05296c15449f040a0138065e3759f8bec3fc56b1318b932b9ab2d"
 
   url "https://github.com/SoLuT1oN/capcap/releases/download/custom-v#{version}/capcap-#{version}-macos.zip"
   name "capcap"
