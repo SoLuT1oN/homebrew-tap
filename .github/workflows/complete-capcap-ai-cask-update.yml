@@ -1,0 +1,76 @@
+name: Complete capcap AI Cask update
+
+on:
+  push:
+    branches: [dot/update-capcap-ai-1.7.27]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bump-capcap-ai
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    name: Update capcap-ai Cask
+    runs-on: macos-latest
+    steps:
+      - name: Checkout private Tap
+        uses: actions/checkout@v6
+        with:
+          ref: main
+
+      - name: Generate and validate Cask
+        id: cask
+        env:
+          DISPATCH_VERSION: "1.7.27-ai.1"
+          DISPATCH_SHA256: "49e5752724c05296c15449f040a0138065e3759f8bec3fc56b1318b932b9ab2d"
+          DISPATCH_TAG: "custom-v1.7.27-ai.1"
+          DISPATCH_ASSET_NAME: "capcap-1.7.27-ai.1-macos.zip"
+        run: |
+          set -euo pipefail
+          version="${DISPATCH_VERSION:-${INPUT_VERSION:-}}"
+          sha256="${DISPATCH_SHA256:-${INPUT_SHA256:-}}"
+          tag="${DISPATCH_TAG:-${INPUT_TAG:-}}"
+          asset_name="${DISPATCH_ASSET_NAME:-${INPUT_ASSET_NAME:-}}"
+
+          if [ -z "$version" ] || [ -z "$sha256" ]; then
+            echo "version and sha256 are required" >&2
+            exit 1
+          fi
+          tag="${tag:-custom-v${version}}"
+          asset_name="${asset_name:-capcap-${version}-macos.zip}"
+
+          bash scripts/generate-capcap-ai-cask.sh "$version" "$sha256" "$tag" "$asset_name"
+          ruby -c Casks/capcap-ai.rb
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Run Homebrew checks
+        env:
+          HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          brew tap SoLuT1oN/tap
+          tap_dir="$(brew --repo SoLuT1oN/tap)"
+          cp Casks/capcap-ai.rb "$tap_dir/Casks/capcap-ai.rb"
+          brew trust --cask solut1on/tap/capcap-ai
+          brew ruby -e 'require "cask"; cask = Cask::CaskLoader.load("solut1on/tap/capcap-ai"); Cask::Installer.new(cask).check_conflicts'
+          brew style --cask "$tap_dir/Casks/capcap-ai.rb"
+          brew audit --cask --strict --online SoLuT1oN/tap/capcap-ai
+
+      - name: Commit and push Cask
+        env:
+          VERSION: ${{ steps.cask.outputs.version }}
+        run: |
+          set -euo pipefail
+          git add Casks/capcap-ai.rb
+          if git diff --cached --quiet -- Casks/capcap-ai.rb; then
+            echo "No capcap-ai Cask changes."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -m "capcap-ai ${VERSION}"
+          git push
