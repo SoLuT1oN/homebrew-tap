@@ -76,7 +76,7 @@ jobs:
           cp Casks/capcap-ai.rb "$tap_dir/Casks/capcap-ai.rb"
           brew trust --cask solut1on/tap/capcap-ai
           brew ruby -e 'require "cask"; cask = Cask::CaskLoader.load("solut1on/tap/capcap-ai"); Cask::Installer.new(cask).check_conflicts'
-          brew style --cask "$tap_dir/Casks/capcap-ai.rb"
+          brew style --cask solut1on/tap/capcap-ai
           brew audit --cask --strict --online SoLuT1oN/tap/capcap-ai
 
       - name: Commit and push Cask
