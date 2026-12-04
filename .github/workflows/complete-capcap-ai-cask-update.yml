@@ -14,7 +14,7 @@ concurrency:
 jobs:
   bump:
     name: Update capcap-ai Cask
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - name: Checkout private Tap
         uses: actions/checkout@v6
